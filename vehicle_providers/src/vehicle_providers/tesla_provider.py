@@ -18,8 +18,13 @@ class TeslaProvider:
 
     @classmethod
     def available(cls, root: Path) -> bool:
-        if (root / "credentials" / "tesla.json").exists():
-            return True
+        path = root / "credentials" / "tesla.json"
+        if path.exists():
+            try:
+                load_credentials(path)
+                return True
+            except (TeslaAuthError, ValueError, OSError):
+                return False
         try:
             load_credentials(None)
             return True

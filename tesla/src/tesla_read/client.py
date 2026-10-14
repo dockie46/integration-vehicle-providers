@@ -32,7 +32,13 @@ class TeslaClient:
         self._credentials = credentials
         self._access_token = credentials.access_token
         self._expires_at = credentials.expires_at
+        self._refresh_token = credentials.refresh_token
         self._http = httpx.Client(transport=transport, timeout=30.0)
+
+    @property
+    def refresh_token(self) -> str:
+        """Current refresh token (may rotate after a successful refresh)."""
+        return self._refresh_token
 
     @classmethod
     def from_credentials(cls, credentials: TeslaCredentials) -> TeslaClient:
@@ -81,9 +87,11 @@ class TeslaClient:
 
     def _ensure_access_token(self) -> None:
         now = time.time()
-        if self._access_token and self._expires_at is not None and self._expires_at > now:
-            return
-        if self._access_token and self._expires_at is None:
+        if (
+            self._access_token
+            and self._expires_at is not None
+            and self._expires_at > now
+        ):
             return
         self._refresh_access_token()
 
@@ -92,7 +100,7 @@ class TeslaClient:
             "grant_type": "refresh_token",
             "client_id": self._credentials.client_id,
             "client_secret": self._credentials.client_secret,
-            "refresh_token": self._credentials.refresh_token,
+            "refresh_token": self._refresh_token,
         }
         resp = self._http.post(self._credentials.token_url, data=data)
         if resp.status_code >= 400:
@@ -102,6 +110,8 @@ class TeslaClient:
             )
         body = resp.json()
         self._access_token = str(body["access_token"])
+        if body.get("refresh_token"):
+            self._refresh_token = str(body["refresh_token"])
         expires_in = int(body.get("expires_in") or 0)
         self._expires_at = time.time() + expires_in - 60
 

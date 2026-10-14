@@ -46,3 +46,9 @@ def test_drive_log_fields_subset() -> None:
         "recorded_at",
     }
     assert "battery_level" not in snap
+
+
+def test_locked_none_when_missing() -> None:
+    payload = {"response": {"vin": "X", "drive_state": {}, "vehicle_state": {}, "charge_state": {}}}
+    parsed = parse_vehicle_data(payload)
+    assert parsed["locked"] is None

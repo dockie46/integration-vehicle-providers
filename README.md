@@ -50,7 +50,9 @@ Or env: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`, `TESLA_REFRESH_TOKEN`
 (+ optional `TESLA_AUDIENCE`, `TESLA_TOKEN_URL`).
 
 Obtain a refresh token via the separate `tesla-fleet-oauth-poc` (browser OAuth).
-This library only refreshes access tokens in memory — it does not host OAuth UI.
+This library refreshes access tokens in memory only (does not rewrite `tesla.json`).
+If Tesla rotates the refresh token, the new value is kept on the live `TeslaClient`
+(`client.refresh_token`) for that process — persist it yourself if you need the next run.
 
 ## Design
 

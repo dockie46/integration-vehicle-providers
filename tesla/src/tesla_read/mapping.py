@@ -60,7 +60,7 @@ def parse_vehicle_data(payload: dict) -> dict:
         "speed": _float_or_none(drive.get("speed")),
         "battery_level": _int_or_none(charge.get("battery_level")),
         "charging_state": charge.get("charging_state"),
-        "locked": bool(vehicle["locked"]) if "locked" in vehicle else False,
+        "locked": bool(vehicle["locked"]) if "locked" in vehicle else None,
         "recorded_at": _timestamp_iso(drive.get("timestamp")),
     }
 

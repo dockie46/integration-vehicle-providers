@@ -74,6 +74,35 @@ def test_get_vehicle_data_wakes_on_408(monkeypatch: pytest.MonkeyPatch) -> None:
     assert state["n"] == 2
 
 
+def test_ensures_refresh_when_expires_at_is_none() -> None:
+    list_payload = json.loads((FIX / "vehicles_list.json").read_text())
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(f"{request.method} {request.url.path}")
+        if request.url.path.endswith("/token"):
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": "fresh",
+                    "expires_in": 3600,
+                    "refresh_token": "rt2",
+                },
+            )
+        if request.url.path.endswith("/vehicles"):
+            assert request.headers["Authorization"] == "Bearer fresh"
+            return httpx.Response(200, json=list_payload)
+        return httpx.Response(404)
+
+    client = TeslaClient(
+        _creds(access_token="stale", expires_at=None),
+        transport=httpx.MockTransport(handler),
+    )
+    client.list_vehicles()
+    assert any("/token" in c for c in calls)
+    assert client.refresh_token == "rt2"
+
+
 def test_get_vehicle_data_raises_after_wake_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("tesla_read.client.time.sleep", lambda _s: None)
     vin = "5YJ3E1EA0KF000001"
