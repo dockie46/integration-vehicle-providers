@@ -2,12 +2,56 @@
 
 Vehicle integration library — **Tesla** first, more providers later.
 
-Same pattern as integration-tools / integration-erp-providers.
+Same pattern as [integration-tools](https://github.com/dockie46/integration-tools) /
+[integration-erp-providers](https://github.com/dockie46/integration-erp-providers).
 
 ```sh
 make init
 uv run python main.py
 make test
 ```
+
+```
+integration-vehicle-providers/
+  tesla/                 # Fleet API client (tesla-read)
+  vehicle_providers/     # VehicleProviders factory
+  credentials/           # secrets — never commit
+  main.py
+```
+
+## API
+
+```python
+from vehicle_providers import VehicleProviders
+
+p = VehicleProviders.discover()
+vehicles = p.list_vehicles("tesla", limit=50)
+data = p.read_vehicle(vin, "tesla")
+snap = p.read_drive_log_snapshot(vin, "tesla")
+```
+
+`DriveLogSnapshotItem` fields for a driving log (*kniha jízd*): vin, display_name,
+odometer_km, latitude, longitude, recorded_at, shift_state, speed.
+
+## Credentials
+
+`credentials/tesla.json` (gitignored):
+
+```json
+{
+  "client_id": "…",
+  "client_secret": "…",
+  "refresh_token": "…",
+  "audience": "https://fleet-api.prd.eu.vn.cloud.tesla.com"
+}
+```
+
+Or env: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`, `TESLA_REFRESH_TOKEN`
+(+ optional `TESLA_AUDIENCE`, `TESLA_TOKEN_URL`).
+
+Obtain a refresh token via the separate `tesla-fleet-oauth-poc` (browser OAuth).
+This library only refreshes access tokens in memory — it does not host OAuth UI.
+
+## Design
 
 See `docs/superpowers/specs/2026-10-14-integration-vehicle-providers-design.md`.
