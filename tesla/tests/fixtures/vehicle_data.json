@@ -1,0 +1,22 @@
+{
+  "response": {
+    "id": 1234567890,
+    "vin": "5YJ3E1EA0KF000001",
+    "display_name": "Red",
+    "drive_state": {
+      "latitude": 50.08,
+      "longitude": 14.42,
+      "heading": 90,
+      "shift_state": "P",
+      "speed": null
+    },
+    "vehicle_state": {
+      "odometer": 1000.0,
+      "locked": true
+    },
+    "charge_state": {
+      "battery_level": 67,
+      "charging_state": "Disconnected"
+    }
+  }
+}
