@@ -1,0 +1,9 @@
+target-version = "py311"
+
+exclude = [".venv", ".git", "__pycache__", ".ruff_cache", "build", "dist"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["B011"]

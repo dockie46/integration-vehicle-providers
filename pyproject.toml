@@ -1,0 +1,45 @@
+[project]
+name = "integration-vehicle-providers-workspace"
+version = "0.1.0"
+description = "Vehicle integration tooling (Tesla, …)"
+requires-python = ">=3.11"
+dependencies = [
+    "integration-vehicle-providers",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<9",
+    "ruff>=0.4,<0.5",
+]
+
+[tool.uv]
+package = false
+default-groups = [
+    "dev",
+]
+
+[tool.uv.workspace]
+members = [
+    "tesla",
+    "vehicle_providers",
+]
+
+[tool.uv.sources]
+tesla-read = { workspace = true }
+integration-vehicle-providers = { workspace = true }
+
+[[tool.uv.index]]
+name = "PyPI"
+url = "https://pypi.org/simple/"
+default = true
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tesla/tests",
+    "vehicle_providers/tests",
+]
+pythonpath = [
+    "tesla/src",
+    "vehicle_providers/src",
+]
