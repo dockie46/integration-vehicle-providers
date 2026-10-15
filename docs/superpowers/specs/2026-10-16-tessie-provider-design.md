@@ -34,8 +34,7 @@ Same layout as `tesla/` (`pyproject.toml`, `src/tessie_read`, `tests`, fixtures)
     with `from`/`to` (unix seconds).
 - `mapping.py` normalises payloads to plain dicts. Odometer from Tessie/Tesla
   state is in **miles** (convert to km); drive `started_at`/`ended_at` are
-  unix **seconds** (convert to ISO-8601 UTC); drive distance is `odometer_distance`
-  (check unit against fixture before converting).
+  unix **seconds** (convert to ISO-8601 UTC); request drives with `distance_format=km` so `odometer_distance` is already km
 - Errors: `TessieAuthError` (401/403, e.g. "Vehicle is not active" handled
   separately as `TessieVehicleInactiveError`), `TessieApiError` otherwise.
 - Tests use `httpx.MockTransport` + recorded fixtures. No network in tests.
