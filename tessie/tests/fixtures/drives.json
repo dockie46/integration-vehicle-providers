@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "id": 443642887,
+      "started_at": 1792070650,
+      "ended_at": 1792074387,
+      "starting_location": "Home",
+      "starting_latitude": 50.0,
+      "starting_longitude": 14.0,
+      "starting_odometer": 40685.19,
+      "ending_location": "Office",
+      "ending_latitude": 50.1,
+      "ending_longitude": 14.1,
+      "ending_odometer": 40773.84,
+      "odometer_distance": 88.64
+    },
+    {
+      "id": 443600001,
+      "started_at": 1792000000,
+      "ended_at": 1792000600,
+      "starting_location": null,
+      "starting_latitude": null,
+      "starting_longitude": null,
+      "starting_odometer": null,
+      "ending_location": null,
+      "ending_latitude": null,
+      "ending_longitude": null,
+      "ending_odometer": null,
+      "odometer_distance": null
+    },
+    {
+      "started_at": 1791000000,
+      "ended_at": 1791000100,
+      "odometer_distance": 1.0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "vin": "XP7YGCEK0TB000001",
+  "display_name": "Red",
+  "state": "online",
+  "vehicle_state": {"odometer": 1000.0, "locked": true},
+  "drive_state": {
+    "latitude": 50.0,
+    "longitude": 14.0,
+    "heading": 90,
+    "shift_state": "P",
+    "speed": null,
+    "timestamp": 1792104635803
+  },
+  "charge_state": {"battery_level": 65, "charging_state": "Disconnected"}
+}
