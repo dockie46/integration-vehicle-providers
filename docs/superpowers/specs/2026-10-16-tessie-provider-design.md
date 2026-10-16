@@ -1,7 +1,7 @@
 # Tessie provider + drive history — design
 
 Date: 2026-10-16
-Status: draft for review
+Status: implemented
 
 ## Goal
 

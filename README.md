@@ -45,8 +45,22 @@ for d in drives:
 start_odometer_km, end_odometer_km, distance_km, start_location, end_location,
 and start/end latitude/longitude. Tesla has no drive history in the Fleet API, so
 `list_drives` on Tesla raises `UnsupportedCapabilityError`
-(`from vehicle_providers import UnsupportedCapabilityError`). Omit the provider name to
-query every loaded provider that supports drive history.
+(`from vehicle_providers import UnsupportedCapabilityError`). Omit the provider name
+and the first loaded provider that supports drive history is used. Drives come back
+newest first.
+
+Errors from Tessie are `TessieVehicleInactiveError` (Tessie has no data for the vehicle),
+`TessieAuthError` and the base `TessieApiError`, all importable from
+`tessie_read.client`. Any failure talking to or parsing Tessie surfaces as one of them.
+
+For per-tenant tokens (no credentials file) build the registry explicitly:
+
+```python
+from vehicle_providers import VehicleProviders
+from vehicle_providers.tessie_provider import TessieProvider
+
+p = VehicleProviders({"tessie": TessieProvider.from_token(token)})
+```
 
 `DriveLogSnapshotItem` fields for a driving log (*kniha jízd*): vin, display_name,
 odometer_km, latitude, longitude, recorded_at, shift_state, speed.

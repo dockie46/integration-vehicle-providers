@@ -12,11 +12,11 @@ from vehicle_providers import UnsupportedCapabilityError, VehicleProviders
 ROOT = Path(__file__).resolve().parent
 
 
-def _print_snapshot(providers: VehicleProviders, vin: str) -> None:
+def _print_snapshot(providers: VehicleProviders, vin: str, provider: str) -> None:
     print(flush=True)
     print(f"=== Drive-log snapshot ({vin}) ===", flush=True)
     try:
-        snap = providers.read_drive_log_snapshot(vin)
+        snap = providers.read_drive_log_snapshot(vin, provider)
     except TessieApiError as exc:
         print(f"(skipped: {type(exc).__name__}: {exc})", flush=True)
         return
@@ -27,11 +27,11 @@ def _print_snapshot(providers: VehicleProviders, vin: str) -> None:
     )
 
 
-def _print_last_drives(providers: VehicleProviders, vin: str) -> None:
+def _print_last_drives(providers: VehicleProviders, vin: str, provider: str) -> None:
     print(flush=True)
     print(f"=== Last drives ({vin}) ===", flush=True)
     try:
-        drives = providers.list_drives(vin)
+        drives = providers.list_drives(vin, provider)
     except UnsupportedCapabilityError as exc:
         print(f"(skipped: {exc})", flush=True)
         return
@@ -72,7 +72,7 @@ def main() -> int:
     if not vehicles:
         return 0
 
-    # Tessie reports inactive (asleep/offline) vehicles; Tesla leaves active=None.
+    # Tessie flags vehicles inactive in Tessie (no data); Tesla leaves active=None.
     usable = [v for v in vehicles if v.active is not False]
     if not usable:
         print(
@@ -83,8 +83,9 @@ def main() -> int:
         return 0
 
     vin = usable[0].vin
-    _print_snapshot(providers, vin)
-    _print_last_drives(providers, vin)
+    provider = usable[0].provider
+    _print_snapshot(providers, vin, provider)
+    _print_last_drives(providers, vin, provider)
     return 0
 
 

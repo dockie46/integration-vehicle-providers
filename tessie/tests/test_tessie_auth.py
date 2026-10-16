@@ -39,3 +39,24 @@ def test_file_without_token_raises(
     path.write_text(json.dumps({"api_token": ""}))
     with pytest.raises(TessieAuthError):
         load_api_token(path)
+
+
+@pytest.mark.parametrize("content", ["[]", '{"api_token": 5}', "{not json"])
+def test_malformed_file_raises_auth_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    monkeypatch.delenv("TESSIE_API_TOKEN", raising=False)
+    path = tmp_path / "tessie.json"
+    path.write_text(content)
+    with pytest.raises(TessieAuthError):
+        load_api_token(path)
+
+
+@pytest.mark.parametrize("content", ["[]", '{"api_token": 5}', "{not json", "{}"])
+def test_unusable_file_falls_back_to_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    monkeypatch.setenv("TESSIE_API_TOKEN", "envtok")
+    path = tmp_path / "tessie.json"
+    path.write_text(content)
+    assert load_api_token(path) == "envtok"

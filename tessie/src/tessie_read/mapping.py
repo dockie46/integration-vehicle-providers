@@ -12,7 +12,11 @@ def parse_vehicle_list(payload: dict) -> list[dict]:
     """Normalize GET /vehicles."""
     items: list[dict] = []
     for row in payload.get("results") or []:
-        last_state = row.get("last_state") or {}
+        if not isinstance(row, dict):
+            continue
+        last_state = row.get("last_state")
+        if not isinstance(last_state, dict):
+            last_state = {}
         items.append(
             {
                 "id": str(last_state.get("vehicle_id") or last_state.get("id") or ""),
@@ -32,9 +36,8 @@ def parse_vehicle_state(payload: dict) -> dict:
     charge = payload.get("charge_state") or {}
 
     odometer_miles = vehicle.get("odometer")
-    odometer_km = (
-        None if odometer_miles is None else float(odometer_miles) * MILES_TO_KM
-    )
+    odometer_value = _float_or_none(odometer_miles)
+    odometer_km = None if odometer_value is None else odometer_value * MILES_TO_KM
 
     return {
         "vin": str(payload.get("vin") or ""),
@@ -56,7 +59,7 @@ def parse_drives(payload: dict) -> list[dict]:
     """Normalize GET /{vin}/drives requested with distance_format=km."""
     drives: list[dict] = []
     for row in payload.get("results") or []:
-        if row.get("id") is None:
+        if not isinstance(row, dict) or row.get("id") is None:
             continue
         drives.append(
             {
@@ -80,13 +83,19 @@ def parse_drives(payload: dict) -> list[dict]:
 def _float_or_none(value: Any) -> float | None:
     if value is None:
         return None
-    return float(value)
+    try:
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _int_or_none(value: Any) -> int | None:
     if value is None:
         return None
-    return int(value)
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _seconds_to_iso(value: Any) -> str | None:

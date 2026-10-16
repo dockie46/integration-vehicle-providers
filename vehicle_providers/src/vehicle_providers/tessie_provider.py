@@ -17,6 +17,15 @@ class TessieProvider:
     def __init__(self, client: TessieClient) -> None:
         self._client = client
 
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> TessieProvider:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
     @classmethod
     def from_token(cls, token: str) -> TessieProvider:
         """Build from a ready token (apps that resolve it from a secrets store)."""

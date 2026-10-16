@@ -17,6 +17,10 @@ from vehicle_providers.tessie_provider import TessieProvider
 class _FakeClient:
     def __init__(self) -> None:
         self.drive_calls: list[tuple] = []
+        self.closed = 0
+
+    def close(self):
+        self.closed += 1
 
     def list_vehicles(self, limit=None):
         return [
@@ -155,3 +159,49 @@ def test_available_false_for_broken_file(
     creds.mkdir()
     (creds / "tessie.json").write_text("{not json")
     assert TessieProvider.available(tmp_path) is False
+
+
+@pytest.mark.parametrize("content", ["[]", '{"api_token": 5}'])
+def test_available_false_for_non_dict_or_bad_token_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    monkeypatch.delenv("TESSIE_API_TOKEN", raising=False)
+    creds = tmp_path / "credentials"
+    creds.mkdir()
+    (creds / "tessie.json").write_text(content)
+    assert TessieProvider.available(tmp_path) is False
+
+
+def test_close_and_context_manager_delegate_to_client() -> None:
+    client = _FakeClient()
+    p = TessieProvider(client)  # type: ignore[arg-type]
+    p.close()
+    assert client.closed == 1
+    with TessieProvider(client) as q:  # type: ignore[arg-type]
+        assert q.name == "tessie"
+    assert client.closed == 2
+
+
+def test_fixture_through_client_to_drive_items() -> None:
+    import json
+
+    import httpx
+    from tessie_read import TessieClient
+
+    fixture = json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "tessie"
+            / "tests"
+            / "fixtures"
+            / "drives.json"
+        ).read_text()
+    )
+    client = TessieClient(
+        "tok",
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=fixture)),
+    )
+    drives = TessieProvider(client).list_drives("VIN1")
+    assert drives
+    assert all(isinstance(d, DriveItem) and d.vin == "VIN1" for d in drives)
+    assert all(d.provider == "tessie" and d.external_id for d in drives)

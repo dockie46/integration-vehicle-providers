@@ -101,3 +101,27 @@ def test_parse_vehicle_state_missing_sections() -> None:
     assert parsed["shift_state"] is None
     assert parsed["locked"] is None
     assert parsed["recorded_at"] is None
+
+
+def test_non_dict_rows_are_skipped() -> None:
+    from tessie_read.mapping import parse_drives, parse_vehicle_list
+
+    assert parse_vehicle_list({"results": [1, None, "x"]}) == []
+    assert parse_drives({"results": [1, None, "x"]}) == []
+
+
+def test_non_numeric_values_become_none() -> None:
+    from tessie_read.mapping import parse_drives, parse_vehicle_state
+
+    rows = parse_drives({"results": [{"id": 1, "starting_odometer": "n/a"}]})
+    assert rows[0]["start_odometer_km"] is None
+    state = parse_vehicle_state(
+        {
+            "drive_state": {"latitude": "x"},
+            "charge_state": {"battery_level": "full"},
+            "vehicle_state": {"odometer": "n/a"},
+        }
+    )
+    assert state["latitude"] is None
+    assert state["battery_level"] is None
+    assert state["odometer_km"] is None

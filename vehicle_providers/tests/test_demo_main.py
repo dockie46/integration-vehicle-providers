@@ -23,8 +23,8 @@ class _FakeProviders:
     names = ["tessie"]
 
     def __init__(self) -> None:
-        self.snapshot_calls: list[str] = []
-        self.drive_calls: list[str] = []
+        self.snapshot_calls: list[tuple] = []
+        self.drive_calls: list[tuple] = []
 
     def list_vehicles(self, limit: int | None = None) -> list[VehicleItem]:
         return [
@@ -32,7 +32,7 @@ class _FakeProviders:
                 provider="tessie",
                 vin=INACTIVE_VIN,
                 id="1",
-                state="asleep",
+                state="inactive",
                 active=False,
             ),
             VehicleItem(
@@ -40,14 +40,14 @@ class _FakeProviders:
             ),
         ]
 
-    def read_drive_log_snapshot(self, vin: str) -> DriveLogSnapshotItem:
-        self.snapshot_calls.append(vin)
+    def read_drive_log_snapshot(self, vin: str, *names: str) -> DriveLogSnapshotItem:
+        self.snapshot_calls.append((vin, names))
         if vin == INACTIVE_VIN:
-            raise TessieVehicleInactiveError("vehicle is asleep")
+            raise TessieVehicleInactiveError("vehicle is inactive in Tessie (no data)")
         return DriveLogSnapshotItem(provider="tessie", vin=vin, odometer_km=1234.5)
 
-    def list_drives(self, vin: str) -> list[DriveItem]:
-        self.drive_calls.append(vin)
+    def list_drives(self, vin: str, *names: str) -> list[DriveItem]:
+        self.drive_calls.append((vin, names))
         # Tessie returns newest first.
         dates = [
             "2026-10-16T08:00:00+00:00",
@@ -79,8 +79,8 @@ def test_main_uses_active_vehicle_and_prints_three_newest_in_order(
 
     assert demo_main.main() == 0
 
-    assert fake.snapshot_calls == [ACTIVE_VIN]
-    assert fake.drive_calls == [ACTIVE_VIN]
+    assert fake.snapshot_calls == [(ACTIVE_VIN, ("tessie",))]
+    assert fake.drive_calls == [(ACTIVE_VIN, ("tessie",))]
     out = capsys.readouterr().out
     lines = out.splitlines()
     drive_lines = lines[lines.index(f"=== Last drives ({ACTIVE_VIN}) ===") + 1 :]

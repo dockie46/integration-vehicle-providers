@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
+from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -60,11 +63,16 @@ class TessieClient:
         self.close()
 
     def list_vehicles(self, limit: int | None = None) -> list[dict]:
-        items = parse_vehicle_list(self._get("/vehicles", {"only_active": "false"}))
+        items = _parse(
+            parse_vehicle_list, self._get("/vehicles", {"only_active": "false"})
+        )
         return items[:limit] if limit is not None else items
 
     def get_state(self, vin: str) -> dict:
-        return parse_vehicle_state(self._get(f"/{vin}/state", {"use_cache": "true"}))
+        return _parse(
+            parse_vehicle_state,
+            self._get(f"/{quote(vin, safe='')}/state", {"use_cache": "true"}),
+        )
 
     def list_drives(
         self,
@@ -80,7 +88,7 @@ class TessieClient:
             params["to"] = str(_unix_seconds(until))
         if limit is not None:
             params["limit"] = str(limit)
-        return parse_drives(self._get(f"/{vin}/drives", params))
+        return _parse(parse_drives, self._get(f"/{quote(vin, safe='')}/drives", params))
 
     def _get(self, path: str, params: dict[str, str]) -> dict:
         try:
@@ -104,11 +112,23 @@ class TessieClient:
                 status_code=resp.status_code,
             )
         try:
-            return resp.json()
+            data = resp.json()
         except ValueError as exc:
             raise TessieApiError(
                 "Tessie returned a non-JSON response", status_code=resp.status_code
             ) from exc
+        if not isinstance(data, dict):
+            raise TessieApiError(
+                "Tessie returned an unexpected payload", status_code=resp.status_code
+            )
+        return data
+
+
+def _parse(parser: Callable[[dict], Any], payload: dict) -> Any:
+    try:
+        return parser(payload)
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise TessieApiError("Tessie returned an unexpected payload") from exc
 
 
 def _unix_seconds(value: datetime) -> int:

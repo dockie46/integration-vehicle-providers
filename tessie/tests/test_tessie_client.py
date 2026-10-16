@@ -154,3 +154,40 @@ def test_transport_failure_is_api_error_without_token() -> None:
 def test_empty_token_rejected() -> None:
     with pytest.raises(TessieAuthError):
         TessieClient("   ")
+
+
+@pytest.mark.parametrize("raw", [b"[]", b"null", b'"x"', b"5"])
+def test_non_dict_top_level_json_raises_api_error(raw: bytes) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=raw)
+
+    c = _client(handler)
+    with pytest.raises(TessieApiError):
+        c.list_vehicles()
+    with pytest.raises(TessieApiError):
+        c.get_state("VIN1")
+    with pytest.raises(TessieApiError):
+        c.list_drives("VIN1")
+
+
+def test_parse_failure_is_wrapped_without_payload_content() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"drive_state": "leaky-secret-value"})
+
+    with pytest.raises(TessieApiError) as info:
+        _client(handler).get_state("VIN1")
+    assert "leaky-secret-value" not in str(info.value)
+
+
+def test_vin_is_percent_encoded_in_path() -> None:
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.raw_path.decode())
+        return httpx.Response(200, json={"results": []})
+
+    c = _client(handler)
+    c.get_state("a/b?c")
+    c.list_drives("a/b?c")
+    assert paths[0].startswith("/a%2Fb%3Fc/state?")
+    assert paths[1].startswith("/a%2Fb%3Fc/drives?")

@@ -14,15 +14,21 @@ def load_api_token(path: Path | None = None) -> str:
 
     The file form is ``{"api_token": "..."}``.
     """
+    file_error: str | None = None
     if path is not None and path.exists():
-        data = json.loads(path.read_text())
-        token = (data.get("api_token") or "").strip()
-        if not token:
-            raise TessieAuthError(f"{path.name} has no api_token")
-        return token
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            data = None
+        token = data.get("api_token") if isinstance(data, dict) else None
+        if isinstance(token, str) and token.strip():
+            return token.strip()
+        file_error = f"{path.name} has no usable api_token"
     token = (os.environ.get("TESSIE_API_TOKEN") or "").strip()
     if not token:
         raise TessieAuthError(
-            "Tessie token missing: add credentials/tessie.json or set TESSIE_API_TOKEN"
+            file_error
+            or "Tessie token missing: add credentials/tessie.json "
+            "or set TESSIE_API_TOKEN"
         )
     return token
