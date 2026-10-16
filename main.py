@@ -5,9 +5,47 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from tessie_read.client import TessieApiError
+
 from vehicle_providers import UnsupportedCapabilityError, VehicleProviders
 
 ROOT = Path(__file__).resolve().parent
+
+
+def _print_snapshot(providers: VehicleProviders, vin: str) -> None:
+    print(flush=True)
+    print(f"=== Drive-log snapshot ({vin}) ===", flush=True)
+    try:
+        snap = providers.read_drive_log_snapshot(vin)
+    except TessieApiError as exc:
+        print(f"(skipped: {type(exc).__name__}: {exc})", flush=True)
+        return
+    print(
+        f"odometer_km={snap.odometer_km}  lat={snap.latitude}  lon={snap.longitude}  "
+        f"shift={snap.shift_state}  at={snap.recorded_at}",
+        flush=True,
+    )
+
+
+def _print_last_drives(providers: VehicleProviders, vin: str) -> None:
+    print(flush=True)
+    print(f"=== Last drives ({vin}) ===", flush=True)
+    try:
+        drives = providers.list_drives(vin)
+    except UnsupportedCapabilityError as exc:
+        print(f"(skipped: {exc})", flush=True)
+        return
+    except TessieApiError as exc:
+        print(f"(skipped: {type(exc).__name__}: {exc})", flush=True)
+        return
+    # Tessie returns newest first; show the three most recent in chronological order.
+    recent = sorted(drives, key=lambda d: d.started_at or "")[-3:]
+    for d in recent:
+        print(
+            f"{d.started_at}  {d.distance_km} km  "
+            f"{d.start_location} -> {d.end_location}",
+            flush=True,
+        )
 
 
 def main() -> int:
@@ -34,29 +72,19 @@ def main() -> int:
     if not vehicles:
         return 0
 
-    vin = vehicles[0].vin
-    print(flush=True)
-    print(f"=== Drive-log snapshot ({vin}) ===", flush=True)
-    snap = providers.read_drive_log_snapshot(vin)
-    print(
-        f"odometer_km={snap.odometer_km}  lat={snap.latitude}  lon={snap.longitude}  "
-        f"shift={snap.shift_state}  at={snap.recorded_at}",
-        flush=True,
-    )
-
-    print(flush=True)
-    print(f"=== Last drives ({vin}) ===", flush=True)
-    try:
-        drives = providers.list_drives(vin)
-    except UnsupportedCapabilityError as exc:
-        print(f"(skipped: {exc})", flush=True)
-        return 0
-    for d in drives[-3:]:
+    # Tessie reports inactive (asleep/offline) vehicles; Tesla leaves active=None.
+    usable = [v for v in vehicles if v.active is not False]
+    if not usable:
         print(
-            f"{d.started_at}  {d.distance_km} km  "
-            f"{d.start_location} -> {d.end_location}",
+            "No active vehicles: skipping snapshot and drives.",
+            file=sys.stderr,
             flush=True,
         )
+        return 0
+
+    vin = usable[0].vin
+    _print_snapshot(providers, vin)
+    _print_last_drives(providers, vin)
     return 0
 
 

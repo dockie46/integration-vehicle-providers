@@ -44,7 +44,8 @@ for d in drives:
 `DriveItem` fields: provider, vin, external_id, started_at, ended_at,
 start_odometer_km, end_odometer_km, distance_km, start_location, end_location,
 and start/end latitude/longitude. Tesla has no drive history in the Fleet API, so
-`list_drives` on Tesla raises `UnsupportedCapabilityError`. Omit the provider name to
+`list_drives` on Tesla raises `UnsupportedCapabilityError`
+(`from vehicle_providers import UnsupportedCapabilityError`). Omit the provider name to
 query every loaded provider that supports drive history.
 
 `DriveLogSnapshotItem` fields for a driving log (*kniha jízd*): vin, display_name,
