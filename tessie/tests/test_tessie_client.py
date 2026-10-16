@@ -131,6 +131,26 @@ def test_500_is_api_error() -> None:
     assert not isinstance(exc.value, TessieAuthError)
 
 
+def test_non_json_success_body_is_api_error() -> None:
+    client = _client(lambda r: httpx.Response(200, text="<html>"))
+    with pytest.raises(TessieApiError) as exc:
+        client.list_vehicles()
+    assert exc.value.status_code == 200
+    assert not isinstance(exc.value, TessieAuthError)
+
+
+def test_transport_failure_is_api_error_without_token() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectTimeout("t")
+
+    client = _client(handler)
+    with pytest.raises(TessieApiError) as exc:
+        client.list_vehicles()
+    assert type(exc.value) is TessieApiError
+    assert exc.value.status_code is None
+    assert SECRET not in str(exc.value)
+
+
 def test_empty_token_rejected() -> None:
     with pytest.raises(TessieAuthError):
         TessieClient("   ")

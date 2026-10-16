@@ -83,7 +83,10 @@ class TessieClient:
         return parse_drives(self._get(f"/{vin}/drives", params))
 
     def _get(self, path: str, params: dict[str, str]) -> dict:
-        resp = self._http.get(path, params=params)
+        try:
+            resp = self._http.get(path, params=params)
+        except httpx.HTTPError as exc:
+            raise TessieApiError("Tessie request failed (network error)") from exc
         if resp.status_code == 401:
             raise TessieAuthError("Tessie rejected the API token", status_code=401)
         if resp.status_code >= 400:
@@ -100,7 +103,12 @@ class TessieClient:
                 f"Tessie request failed: {resp.status_code}",
                 status_code=resp.status_code,
             )
-        return resp.json()
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise TessieApiError(
+                "Tessie returned a non-JSON response", status_code=resp.status_code
+            ) from exc
 
 
 def _unix_seconds(value: datetime) -> int:
