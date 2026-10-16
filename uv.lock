@@ -102,10 +102,14 @@ version = "0.1.0"
 source = { editable = "vehicle_providers" }
 dependencies = [
     { name = "tesla-read" },
+    { name = "tessie-read" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "tesla-read", editable = "tesla" }]
+requires-dist = [
+    { name = "tesla-read", editable = "tesla" },
+    { name = "tessie-read", editable = "tessie" },
+]
 
 [[package]]
 name = "integration-vehicle-providers-workspace"

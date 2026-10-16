@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
     "tesla-read",
+    "tessie-read",
 ]
 
 [build-system]

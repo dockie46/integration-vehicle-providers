@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
-from .models import DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import DriveItem, DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+
+
+class UnsupportedCapabilityError(RuntimeError):
+    """The selected provider(s) do not support the requested capability."""
 
 
 class VehicleProvider(Protocol):
@@ -27,3 +32,13 @@ class VehicleProviderType(Protocol):
 
     @classmethod
     def create(cls, root: Path) -> VehicleProvider: ...
+
+
+@runtime_checkable
+class DriveHistoryProvider(Protocol):
+    def list_drives(
+        self,
+        vin: str,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> list[DriveItem]: ...

@@ -41,6 +41,7 @@ Same layout as `tesla/` (`pyproject.toml`, `src/tessie_read`, `tests`, fixtures)
 
 ### 2. `vehicle_providers`
 
+- `VehicleItem` gains `active: bool | None = None` (Tessie `is_active`; `None` for Tesla).
 - `models.py`: new frozen dataclass `DriveItem`
   (`provider, vin, external_id, started_at, ended_at, start_odometer_km,
   end_odometer_km, distance_km, start_location, end_location, start_lat,
