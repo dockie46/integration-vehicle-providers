@@ -1,0 +1,136 @@
+"""Unit tests for TessieClient with httpx MockTransport."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+import pytest
+from tessie_read.client import (
+    TessieApiError,
+    TessieAuthError,
+    TessieClient,
+    TessieVehicleInactiveError,
+)
+
+FIX = Path(__file__).parent / "fixtures"
+SECRET = "super-secret-token"
+
+
+def _fix(name: str) -> dict:
+    return json.loads((FIX / name).read_text())
+
+
+def _client(handler) -> TessieClient:
+    return TessieClient(SECRET, transport=httpx.MockTransport(handler))
+
+
+def test_list_vehicles_sends_bearer_and_only_active_false() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers["Authorization"]
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json=_fix("vehicles_list.json"))
+
+    items = _client(handler).list_vehicles()
+    assert seen["auth"] == f"Bearer {SECRET}"
+    assert seen["params"] == {"only_active": "false"}
+    assert len(items) == 2
+
+
+def test_list_vehicles_limit() -> None:
+    client = _client(lambda r: httpx.Response(200, json=_fix("vehicles_list.json")))
+    assert len(client.list_vehicles(limit=1)) == 1
+
+
+def test_get_state_uses_cache() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json=_fix("state.json"))
+
+    parsed = _client(handler).get_state("VIN1")
+    assert seen["path"] == "/VIN1/state"
+    assert seen["params"] == {"use_cache": "true"}
+    assert parsed["shift_state"] == "P"
+
+
+def test_list_drives_params_km_and_unix_seconds() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json=_fix("drives.json"))
+
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    until = datetime(2026, 10, 2, tzinfo=UTC)
+    drives = _client(handler).list_drives("VIN1", since=since, until=until, limit=50)
+    assert seen["path"] == "/VIN1/drives"
+    assert seen["params"] == {
+        "distance_format": "km",
+        "from": str(int(since.timestamp())),
+        "to": str(int(until.timestamp())),
+        "limit": "50",
+    }
+    assert [d["external_id"] for d in drives] == ["443642887", "443600001"]
+
+
+def test_list_drives_without_bounds_sends_only_distance_format() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json={"results": []})
+
+    assert _client(handler).list_drives("VIN1") == []
+    assert seen["params"] == {"distance_format": "km"}
+
+
+def test_naive_datetime_rejected() -> None:
+    client = _client(lambda r: httpx.Response(200, json={"results": []}))
+    with pytest.raises(ValueError, match="timezone"):
+        client.list_drives("VIN1", since=datetime(2026, 10, 1))
+
+
+def test_401_is_auth_error_without_token_in_message() -> None:
+    client = _client(lambda r: httpx.Response(401, json={"error": "bad token"}))
+    with pytest.raises(TessieAuthError) as exc:
+        client.list_vehicles()
+    assert exc.value.status_code == 401
+    assert SECRET not in str(exc.value)
+    assert SECRET not in repr(client)
+
+
+def test_403_not_active_is_inactive_error_not_auth_error() -> None:
+    client = _client(
+        lambda r: httpx.Response(403, json={"error": "Vehicle is not active"})
+    )
+    with pytest.raises(TessieVehicleInactiveError) as exc:
+        client.get_state("VIN1")
+    assert not isinstance(exc.value, TessieAuthError)
+    assert exc.value.status_code == 403
+
+
+def test_403_other_is_auth_error() -> None:
+    client = _client(lambda r: httpx.Response(403, json={"error": "forbidden"}))
+    with pytest.raises(TessieAuthError):
+        client.list_vehicles()
+
+
+def test_500_is_api_error() -> None:
+    client = _client(lambda r: httpx.Response(500, text="boom"))
+    with pytest.raises(TessieApiError) as exc:
+        client.list_vehicles()
+    assert exc.value.status_code == 500
+    assert not isinstance(exc.value, TessieAuthError)
+
+
+def test_empty_token_rejected() -> None:
+    with pytest.raises(TessieAuthError):
+        TessieClient("   ")
