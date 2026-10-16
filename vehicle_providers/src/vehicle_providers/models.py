@@ -74,3 +74,12 @@ class DriveItem:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class PathPoint:
+    latitude: float
+    longitude: float
+
+    def to_dict(self) -> dict:
+        return asdict(self)

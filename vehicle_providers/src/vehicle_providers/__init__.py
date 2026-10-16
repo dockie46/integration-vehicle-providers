@@ -1,12 +1,19 @@
 """Vehicle provider factory (Tesla, Tessie, …)."""
 
 from .base import UnsupportedCapabilityError
-from .models import DriveItem, DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import (
+    DriveItem,
+    DriveLogSnapshotItem,
+    PathPoint,
+    VehicleDataItem,
+    VehicleItem,
+)
 from .registry import VehicleProviders
 
 __all__ = [
     "DriveItem",
     "DriveLogSnapshotItem",
+    "PathPoint",
     "UnsupportedCapabilityError",
     "VehicleDataItem",
     "VehicleItem",

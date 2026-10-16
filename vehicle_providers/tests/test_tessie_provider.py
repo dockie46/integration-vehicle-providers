@@ -9,18 +9,26 @@ from pathlib import Path
 import pytest
 from tessie_read.client import TessieAuthError
 
-from vehicle_providers.base import DriveHistoryProvider
-from vehicle_providers.models import DriveItem
+from vehicle_providers.base import DriveHistoryProvider, TripPathProvider
+from vehicle_providers.models import DriveItem, PathPoint
 from vehicle_providers.tessie_provider import TessieProvider
 
 
 class _FakeClient:
     def __init__(self) -> None:
         self.drive_calls: list[tuple] = []
+        self.path_calls: list[tuple] = []
         self.closed = 0
 
     def close(self):
         self.closed += 1
+
+    def get_path(self, vin, since, until, *, simplify=True):
+        self.path_calls.append((vin, since, until, simplify))
+        return [
+            {"latitude": 1.0, "longitude": 2.0},
+            {"latitude": 3.0, "longitude": 4.0},
+        ]
 
     def list_vehicles(self, limit=None):
         return [
@@ -205,3 +213,17 @@ def test_fixture_through_client_to_drive_items() -> None:
     assert drives
     assert all(isinstance(d, DriveItem) and d.vin == "VIN1" for d in drives)
     assert all(d.provider == "tessie" and d.external_id for d in drives)
+
+
+def test_get_path_maps_points_and_forwards_window() -> None:
+    client = _FakeClient()
+    p = TessieProvider(client)  # type: ignore[arg-type]
+    since = datetime(2026, 10, 16, 6, 0, tzinfo=UTC)
+    until = datetime(2026, 10, 16, 7, 0, tzinfo=UTC)
+    points = p.get_path("VIN1", since, until)
+    assert points == [PathPoint(1.0, 2.0), PathPoint(3.0, 4.0)]
+    assert client.path_calls == [("VIN1", since, until, True)]
+
+
+def test_tessie_provider_is_trip_path_provider() -> None:
+    assert isinstance(TessieProvider(_FakeClient()), TripPathProvider)  # type: ignore[arg-type]

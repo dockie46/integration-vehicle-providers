@@ -8,7 +8,13 @@ from pathlib import Path
 from tessie_read import TessieClient, load_api_token
 from tessie_read.client import TessieAuthError
 
-from .models import DriveItem, DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import (
+    DriveItem,
+    DriveLogSnapshotItem,
+    PathPoint,
+    VehicleDataItem,
+    VehicleItem,
+)
 
 
 class TessieProvider:
@@ -97,4 +103,15 @@ class TessieProvider:
         return [
             DriveItem(provider=self.name, vin=vin, **row)
             for row in self._client.list_drives(vin, since=since, until=until)
+        ]
+
+    def get_path(
+        self,
+        vin: str,
+        since: datetime,
+        until: datetime,
+    ) -> list[PathPoint]:
+        return [
+            PathPoint(latitude=row["latitude"], longitude=row["longitude"])
+            for row in self._client.get_path(vin, since, until)
         ]

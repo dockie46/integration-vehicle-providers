@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
 from vehicle_providers.base import UnsupportedCapabilityError
 from vehicle_providers.models import (
     DriveItem,
     DriveLogSnapshotItem,
+    PathPoint,
     VehicleDataItem,
     VehicleItem,
 )
@@ -90,3 +93,26 @@ def test_list_drives_unsupported_raises_clear_error() -> None:
         p.list_drives("VIN1")
     with pytest.raises(UnsupportedCapabilityError):
         p.list_drives("VIN1", "tesla")
+
+
+class _FakeTessiePath(_FakeTesla):
+    name = "tessie"
+
+    def get_path(self, vin, since, until):
+        return [PathPoint(1.0, 2.0)]
+
+
+def test_get_path_uses_first_capable_provider() -> None:
+    t = datetime(2026, 10, 16, tzinfo=UTC)
+    p = VehicleProviders({"tesla": _FakeTesla(), "tessie": _FakeTessiePath()})  # type: ignore[arg-type]
+    assert p.get_path("VIN1", since=t, until=t) == [PathPoint(1.0, 2.0)]
+    assert p.get_path("VIN1", "tessie", since=t, until=t) == [PathPoint(1.0, 2.0)]
+
+
+def test_get_path_unsupported_raises_clear_error() -> None:
+    t = datetime(2026, 10, 16, tzinfo=UTC)
+    p = VehicleProviders({"tesla": _FakeTesla()})  # type: ignore[arg-type]
+    with pytest.raises(UnsupportedCapabilityError, match="trip path"):
+        p.get_path("VIN1", since=t, until=t)
+    with pytest.raises(UnsupportedCapabilityError):
+        p.get_path("VIN1", "tesla", since=t, until=t)

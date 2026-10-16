@@ -6,7 +6,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from .models import DriveItem, DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import (
+    DriveItem,
+    DriveLogSnapshotItem,
+    PathPoint,
+    VehicleDataItem,
+    VehicleItem,
+)
 
 
 class UnsupportedCapabilityError(RuntimeError):
@@ -42,3 +48,13 @@ class DriveHistoryProvider(Protocol):
         since: datetime | None = None,
         until: datetime | None = None,
     ) -> list[DriveItem]: ...
+
+
+@runtime_checkable
+class TripPathProvider(Protocol):
+    def get_path(
+        self,
+        vin: str,
+        since: datetime,
+        until: datetime,
+    ) -> list[PathPoint]: ...

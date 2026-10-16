@@ -6,9 +6,20 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from .base import DriveHistoryProvider, UnsupportedCapabilityError, VehicleProvider
+from .base import (
+    DriveHistoryProvider,
+    TripPathProvider,
+    UnsupportedCapabilityError,
+    VehicleProvider,
+)
 from .catalog import PROVIDER_TYPES
-from .models import DriveItem, DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import (
+    DriveItem,
+    DriveLogSnapshotItem,
+    PathPoint,
+    VehicleDataItem,
+    VehicleItem,
+)
 
 
 class VehicleProviders:
@@ -99,5 +110,21 @@ class VehicleProviders:
                 return provider.list_drives(vin, since=since, until=until)
         raise UnsupportedCapabilityError(
             "No selected provider supports drive history "
+            f"(loaded: {', '.join(self.names) or '-'})"
+        )
+
+    def get_path(
+        self,
+        vin: str,
+        *provider_names: str,
+        since: datetime,
+        until: datetime,
+    ) -> list[PathPoint]:
+        """Get the GPS route of a window via the first provider that supports it."""
+        for provider in self._selected(provider_names):
+            if isinstance(provider, TripPathProvider):
+                return provider.get_path(vin, since, until)
+        raise UnsupportedCapabilityError(
+            "No selected provider supports trip path "
             f"(loaded: {', '.join(self.names) or '-'})"
         )

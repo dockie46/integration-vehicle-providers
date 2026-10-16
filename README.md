@@ -49,6 +49,18 @@ and start/end latitude/longitude. Tesla has no drive history in the Fleet API, s
 and the first loaded provider that supports drive history is used. Drives come back
 newest first.
 
+GPS route of a time window (Tessie only; Tesla raises `UnsupportedCapabilityError`):
+
+```python
+points = p.get_path(vin, "tessie", since=start, until=end)  # tz-aware datetimes
+for pt in points:
+    print(pt.latitude, pt.longitude)
+```
+
+`get_path` returns ordered `PathPoint(latitude, longitude)` items. `since` and `until`
+must be timezone-aware. The Tessie client simplifies the path by default
+(`simplify=True`).
+
 Errors from Tessie are `TessieVehicleInactiveError` (Tessie has no data for the vehicle),
 `TessieAuthError` and the base `TessieApiError`, all importable from
 `tessie_read.client`. Any failure talking to or parsing Tessie surfaces as one of them.
