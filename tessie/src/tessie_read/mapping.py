@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, datetime
 from typing import Any
 
@@ -114,3 +115,38 @@ def _ms_to_iso(value: Any) -> str | None:
         return datetime.fromtimestamp(int(value) / 1000.0, tz=UTC).isoformat()
     except (TypeError, ValueError, OverflowError, OSError):
         return None
+
+
+def parse_path(payload: dict) -> list[dict]:
+    """Normalize GET /{vin}/path: "lat,lon" strings or detail objects."""
+    points: list[dict] = []
+    for item in payload.get("results") or []:
+        coords = _coords(item)
+        if coords is not None:
+            points.append({"latitude": coords[0], "longitude": coords[1]})
+    return points
+
+
+def _coords(item: Any) -> tuple[float, float] | None:
+    if isinstance(item, str):
+        parts = item.split(",")
+        if len(parts) != 2:
+            return None
+        lat, lon = (
+            _float_or_none(parts[0].strip() or None),
+            _float_or_none(parts[1].strip() or None),
+        )
+    elif isinstance(item, dict):
+        lat, lon = (
+            _float_or_none(item.get("latitude")),
+            _float_or_none(item.get("longitude")),
+        )
+    else:
+        return None
+    if lat is None or lon is None:
+        return None
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        return None
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return None
+    return lat, lon

@@ -191,3 +191,62 @@ def test_vin_is_percent_encoded_in_path() -> None:
     c.list_drives("a/b?c")
     assert paths[0].startswith("/a%2Fb%3Fc/state?")
     assert paths[1].startswith("/a%2Fb%3Fc/drives?")
+
+
+def test_get_path_params_and_parse() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.raw_path.decode().split("?")[0]
+        seen["params"] = dict(request.url.params)
+        seen["auth"] = request.headers["Authorization"]
+        return httpx.Response(200, json=_fix("path.json"))
+
+    since = datetime(2026, 10, 16, 6, 0, tzinfo=UTC)
+    until = datetime(2026, 10, 16, 7, 0, tzinfo=UTC)
+    points = _client(handler).get_path("VIN1", since, until)
+    assert seen["path"] == "/VIN1/path"
+    assert seen["params"] == {
+        "from": str(int(since.timestamp())),
+        "to": str(int(until.timestamp())),
+        "simplify": "true",
+    }
+    assert seen["auth"] == f"Bearer {SECRET}"
+    assert len(points) == 4 and points[0] == {"latitude": 50.0, "longitude": 14.0}
+
+
+def test_get_path_simplify_false_and_vin_is_encoded() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["raw"] = request.url.raw_path.decode()
+        return httpx.Response(200, json={"results": []})
+
+    t = datetime(2026, 10, 16, tzinfo=UTC)
+    assert _client(handler).get_path("a/b?c", t, t, simplify=False) == []
+    assert seen["raw"].startswith("/a%2Fb%3Fc/path?")
+    assert "simplify=false" in seen["raw"]
+
+
+def test_get_path_naive_datetimes_rejected() -> None:
+    client = _client(lambda r: httpx.Response(200, json={"results": []}))
+    aware = datetime(2026, 10, 16, tzinfo=UTC)
+    with pytest.raises(ValueError, match="timezone"):
+        client.get_path("VIN1", datetime(2026, 10, 16), aware)
+    with pytest.raises(ValueError, match="timezone"):
+        client.get_path("VIN1", aware, datetime(2026, 10, 17))
+
+
+def test_get_path_errors_follow_the_contract() -> None:
+    t = datetime(2026, 10, 16, tzinfo=UTC)
+    with pytest.raises(TessieAuthError):
+        _client(lambda r: httpx.Response(401, json={})).get_path("V", t, t)
+    with pytest.raises(TessieVehicleInactiveError):
+        _client(
+            lambda r: httpx.Response(403, json={"error": "Vehicle is not active"})
+        ).get_path("V", t, t)
+    for body in ([], None, "x", 5):
+        with pytest.raises(TessieApiError):
+            _client(lambda r, b=body: httpx.Response(200, json=b)).get_path("V", t, t)
+    with pytest.raises(TessieApiError):
+        _client(lambda r: httpx.Response(200, text="<html>")).get_path("V", t, t)

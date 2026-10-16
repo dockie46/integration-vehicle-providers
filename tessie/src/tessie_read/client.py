@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 import httpx
 
-from .mapping import parse_drives, parse_vehicle_list, parse_vehicle_state
+from .mapping import parse_drives, parse_path, parse_vehicle_list, parse_vehicle_state
 
 BASE_URL = "https://api.tessie.com"
 
@@ -89,6 +89,21 @@ class TessieClient:
         if limit is not None:
             params["limit"] = str(limit)
         return _parse(parse_drives, self._get(f"/{quote(vin, safe='')}/drives", params))
+
+    def get_path(
+        self,
+        vin: str,
+        since: datetime,
+        until: datetime,
+        *,
+        simplify: bool = True,
+    ) -> list[dict]:
+        params = {
+            "from": str(_unix_seconds(since)),
+            "to": str(_unix_seconds(until)),
+            "simplify": "true" if simplify else "false",
+        }
+        return _parse(parse_path, self._get(f"/{quote(vin, safe='')}/path", params))
 
     def _get(self, path: str, params: dict[str, str]) -> dict:
         try:

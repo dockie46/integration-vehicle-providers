@@ -7,9 +7,11 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from tessie_read.mapping import (
     MILES_TO_KM,
     parse_drives,
+    parse_path,
     parse_vehicle_list,
     parse_vehicle_state,
 )
@@ -125,3 +127,73 @@ def test_non_numeric_values_become_none() -> None:
     assert state["latitude"] is None
     assert state["battery_level"] is None
     assert state["odometer_km"] is None
+
+
+def test_parse_path_strings_in_order_and_whitespace_tolerant() -> None:
+    points = parse_path(_load("path.json"))
+    assert points == [
+        {"latitude": 50.0, "longitude": 14.0},
+        {"latitude": 50.001, "longitude": 14.001},
+        {"latitude": 50.002, "longitude": 14.002},
+        {"latitude": 50.003, "longitude": 14.003},
+    ]
+
+
+def test_parse_path_detail_objects() -> None:
+    payload = {
+        "results": [
+            {"latitude": 1.5, "longitude": 2.5, "timestamp": 1792000000, "speed": 10},
+            {"latitude": "3.5", "longitude": "4.5"},
+        ]
+    }
+    assert parse_path(payload) == [
+        {"latitude": 1.5, "longitude": 2.5},
+        {"latitude": 3.5, "longitude": 4.5},
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "abc",
+        "1,2,3",
+        "",
+        ",",
+        "1,",
+        None,
+        12,
+        [],
+        "91,0",
+        "-91,0",
+        "0,181",
+        "0,-181",
+        "nan,1",
+        "1,inf",
+        {"latitude": 1.0},
+        {"longitude": 1.0},
+        {"latitude": None, "longitude": None},
+        {"latitude": "x", "longitude": 1},
+    ],
+)
+def test_parse_path_skips_malformed_items(bad) -> None:
+    payload = {"results": ["10,20", bad, "30,40"]}
+    assert parse_path(payload) == [
+        {"latitude": 10.0, "longitude": 20.0},
+        {"latitude": 30.0, "longitude": 40.0},
+    ]
+
+
+def test_parse_path_empty_and_missing() -> None:
+    assert parse_path({"results": []}) == []
+    assert parse_path({}) == []
+    assert parse_path({"results": None}) == []
+
+
+def test_parse_path_three_thousand_points_fast() -> None:
+    rows = [f"{50 + i / 100000:.5f},{14 + i / 100000:.5f}" for i in range(3000)]
+    t0 = time.perf_counter()
+    points = parse_path({"results": rows})
+    assert len(points) == 3000
+    assert points[0] == {"latitude": 50.0, "longitude": 14.0}
+    assert points[-1]["latitude"] == pytest.approx(50.02999)
+    assert time.perf_counter() - t0 < 1.0
