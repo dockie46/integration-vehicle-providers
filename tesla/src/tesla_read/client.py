@@ -9,7 +9,8 @@ import httpx
 from .auth import TeslaCredentials
 from .mapping import parse_vehicle_data, parse_vehicle_list
 
-WAKE_SLEEP_SECONDS = 2.0
+WAKE_SLEEP_SECONDS = 3.0
+WAKE_MAX_ATTEMPTS = 4
 
 
 class TeslaApiError(RuntimeError):
@@ -71,9 +72,14 @@ class TeslaClient:
         self._ensure_access_token()
         url = f"{self._credentials.audience.rstrip('/')}/api/1/vehicles/{vin}/vehicle_data"
         resp = self._http.get(url, headers=self._auth_headers())
-        if resp.status_code == 408 or self._looks_asleep(resp):
+        attempts = 0
+        while (
+            (resp.status_code == 408 or self._looks_asleep(resp))
+            and attempts < WAKE_MAX_ATTEMPTS
+        ):
+            attempts += 1
             self._wake(vin)
-            time.sleep(WAKE_SLEEP_SECONDS)
+            time.sleep(WAKE_SLEEP_SECONDS * attempts)
             resp = self._http.get(url, headers=self._auth_headers())
         if resp.status_code >= 400:
             raise TeslaApiError(
