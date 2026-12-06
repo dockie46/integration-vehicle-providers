@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 
-from .base import VehicleProvider
+from .base import (
+    DriveHistoryProvider,
+    TripPathProvider,
+    UnsupportedCapabilityError,
+    VehicleProvider,
+)
 from .catalog import PROVIDER_TYPES
-from .models import DriveLogSnapshotItem, VehicleDataItem, VehicleItem
+from .models import (
+    DriveItem,
+    DriveLogSnapshotItem,
+    PathPoint,
+    VehicleDataItem,
+    VehicleItem,
+)
 
 
 class VehicleProviders:
@@ -58,7 +70,8 @@ class VehicleProviders:
     def _selected(self, names: tuple[str, ...]) -> list[VehicleProvider]:
         if not self._providers:
             raise RuntimeError(
-                "No vehicle providers loaded. Add credentials/tesla.json or TESLA_* env."
+                "No vehicle providers loaded. Add credentials/tesla.json, "
+                "credentials/tessie.json or TESLA_*/TESSIE_API_TOKEN env."
             )
         if not names:
             return list(self._providers.values())
@@ -83,3 +96,35 @@ class VehicleProviders:
         """Read drive-log snapshot via the first selected provider."""
         provider = self._selected(provider_names)[0]
         return provider.read_drive_log_snapshot(vin)
+
+    def list_drives(
+        self,
+        vin: str,
+        *provider_names: str,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> list[DriveItem]:
+        """List drives via the first selected provider that supports drive history."""
+        for provider in self._selected(provider_names):
+            if isinstance(provider, DriveHistoryProvider):
+                return provider.list_drives(vin, since=since, until=until)
+        raise UnsupportedCapabilityError(
+            "No selected provider supports drive history "
+            f"(loaded: {', '.join(self.names) or '-'})"
+        )
+
+    def get_path(
+        self,
+        vin: str,
+        *provider_names: str,
+        since: datetime,
+        until: datetime,
+    ) -> list[PathPoint]:
+        """Get the GPS route of a window via the first provider that supports it."""
+        for provider in self._selected(provider_names):
+            if isinstance(provider, TripPathProvider):
+                return provider.get_path(vin, since, until)
+        raise UnsupportedCapabilityError(
+            "No selected provider supports trip path "
+            f"(loaded: {', '.join(self.names) or '-'})"
+        )

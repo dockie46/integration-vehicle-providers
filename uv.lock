@@ -7,6 +7,7 @@ members = [
     "integration-vehicle-providers",
     "integration-vehicle-providers-workspace",
     "tesla-read",
+    "tessie-read",
 ]
 
 [[package]]
@@ -101,10 +102,14 @@ version = "0.1.0"
 source = { editable = "vehicle_providers" }
 dependencies = [
     { name = "tesla-read" },
+    { name = "tessie-read" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "tesla-read", editable = "tesla" }]
+requires-dist = [
+    { name = "tesla-read", editable = "tesla" },
+    { name = "tessie-read", editable = "tessie" },
+]
 
 [[package]]
 name = "integration-vehicle-providers-workspace"
@@ -200,6 +205,17 @@ wheels = [
 name = "tesla-read"
 version = "0.1.0"
 source = { editable = "tesla" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27,<1" }]
+
+[[package]]
+name = "tessie-read"
+version = "0.1.0"
+source = { editable = "tessie" }
 dependencies = [
     { name = "httpx" },
 ]

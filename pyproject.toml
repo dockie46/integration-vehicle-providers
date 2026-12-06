@@ -22,11 +22,13 @@ default-groups = [
 [tool.uv.workspace]
 members = [
     "tesla",
+    "tessie",
     "vehicle_providers",
 ]
 
 [tool.uv.sources]
 tesla-read = { workspace = true }
+tessie-read = { workspace = true }
 integration-vehicle-providers = { workspace = true }
 
 [[tool.uv.index]]
@@ -37,9 +39,11 @@ default = true
 [tool.pytest.ini_options]
 testpaths = [
     "tesla/tests",
+    "tessie/tests",
     "vehicle_providers/tests",
 ]
 pythonpath = [
     "tesla/src",
+    "tessie/src",
     "vehicle_providers/src",
 ]

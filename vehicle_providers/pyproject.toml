@@ -1,11 +1,12 @@
 [project]
 name = "integration-vehicle-providers"
 version = "0.1.0"
-description = "Provider factory over vehicle integrations (Tesla, …)."
+description = "Provider factory over vehicle integrations (Tesla, Tessie)."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
     "tesla-read",
+    "tessie-read",
 ]
 
 [build-system]

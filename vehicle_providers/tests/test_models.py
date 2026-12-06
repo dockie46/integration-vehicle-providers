@@ -6,7 +6,9 @@ from vehicle_providers.models import DriveLogSnapshotItem, VehicleDataItem, Vehi
 
 
 def test_vehicle_item_to_dict() -> None:
-    item = VehicleItem(provider="tesla", vin="X", id="1", display_name="Red", state="online")
+    item = VehicleItem(
+        provider="tesla", vin="X", id="1", display_name="Red", state="online"
+    )
     assert item.to_dict()["vin"] == "X"
 
 

@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "vin": "XP7YGCEK0TB000001",
+      "is_active": true,
+      "uses_fleet_telemetry": true,
+      "last_drive_created_at": 1792074447,
+      "last_state": {
+        "id": 1001,
+        "vehicle_id": 2001,
+        "display_name": "Red",
+        "state": "online",
+        "vehicle_state": {"odometer": 25335.752292}
+      }
+    },
+    {
+      "vin": "XP7YGCEK0TB000002",
+      "is_active": false,
+      "uses_fleet_telemetry": true,
+      "last_drive_created_at": null,
+      "last_state": {
+        "id": 1002,
+        "vehicle_id": 2002,
+        "display_name": "",
+        "state": "online",
+        "vehicle_state": {"odometer": 0}
+      }
+    }
+  ]
+}
